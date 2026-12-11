@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 黑色风格：替换公版的 @color/main_bg -->
+    <color name="black_main_bg">#000000</color>
+</resources>

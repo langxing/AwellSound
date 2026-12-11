@@ -91,15 +91,11 @@ android {
             dimension "brand"
             buildConfigField "Boolean", "showLogo", "false"
         }
-        // 单包运行期换肤：persist.sys.current.lamborg.ui
-        // 1 = car_50, 2 = lamborghini, 其他 = gongban
+        // 单包运行期换肤：persist.sys.awell.themeUI
+        // 1 = car_50, 2 = lamborghini, 3 = black, 其他 = gongban
         multi {
             dimension "brand"
             buildConfigField "Boolean", "showLogo", "true"
-        }
-        black {
-            dimension "brand"
-            buildConfigField "Boolean", "showLogo", "false"
         }
     }
 }

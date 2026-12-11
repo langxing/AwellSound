@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- 黑色风格：窗口背景用纯黑，替换公版的 @drawable/dsp_bg -->
+    <style name="BlackTheme" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/black_dsp_bg</item>
+        <item name="android:colorBackground">@drawable/black_dsp_bg</item>
+    </style>
+
+    <!-- 黑色风格启动主题：替换公版的 @color/main_bg -->
+    <style name="BlackSplashTheme" parent="SplashTheme">
+        <item name="android:colorBackground">@color/black_main_bg</item>
+        <item name="android:windowBackground">@color/black_main_bg</item>
+    </style>
+
+    <style name="black_dsp_seekBar_style">
+        <item name="android:thumbOffset">0dp</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:progressDrawable">@drawable/black_seekbar_bg</item>
+        <item name="android:thumb">@drawable/dsp_increase_thumb</item>
+        <item name="android:maxHeight">12dp</item>
+        <item name="android:minHeight">12dp</item>
+        <item name="android:max">28</item>
+        <item name="android:padding">10dp</item>
+        <item name="seekBarRotation">CW270</item>
+    </style>
+
+</resources>

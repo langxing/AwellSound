@@ -1,19 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 四周10dp的透明间距 -->
     <item
         android:bottom="0dp"
         android:left="0dp"
         android:right="0dp"
         android:top="0dp">
 
-        <!-- 白色半透明圆角矩形 -->
+        <!-- 黑色风格：纯黑圆角背景 -->
         <shape android:shape="rectangle">
             <solid android:color="#000000" />
 
-            <!-- 圆角半径，这里设为8dp，可根据需要调整 -->
             <corners android:radius="16dp" />
-
         </shape>
     </item>
 </layer-list>

@@ -21,6 +21,7 @@ import com.awell.app.adapter.MainFragmentAdapter;
 import com.awell.app.databinding.ActivityLamborghiniBinding;
 import com.awell.app.databinding.ActivityMain50Binding;
 import com.awell.app.databinding.ActivityMainBinding;
+import com.awell.app.ui.black.BlackEqFragment;
 import com.awell.app.ui.c50.Car50BallFragment;
 import com.awell.app.ui.c50.Car50EqFragment;
 import com.awell.app.ui.equal.SoundEqualFragment;
@@ -35,8 +36,9 @@ import java.util.List;
 
 /**
  * 运行期 UI 入口：
- * persist.sys.current.lamborg.ui = 1 -> car_50
+ * persist.sys.awell.themeUI = 1 -> car_50
  * = 2 -> lamborghini
+ * = 3 -> black（沿用公版布局，使用黑色资源）
  * 其他值 -> gongban（保持原有公版 UI）
  */
 public class SoundActivity extends AppCompatActivity implements View.OnClickListener, EqualizerTypeWindow.OnEqualizerTypeClickListener {
@@ -64,10 +66,13 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         int uiType = SkinConfig.uiType();
-        mSkin = (uiType == SkinConfig.CAR_50 || uiType == SkinConfig.LAMBORGHINI)
+        mSkin = (uiType == SkinConfig.CAR_50 || uiType == SkinConfig.LAMBORGHINI
+                || uiType == SkinConfig.BLACK)
                 ? uiType : SkinConfig.GONGBAN;
         if (mSkin == SkinConfig.CAR_50) {
             setTheme(R.style.Splash_Theme);
+        } else if (mSkin == SkinConfig.BLACK) {
+            setTheme(R.style.BlackSplashTheme);
         } else {
             setTheme(R.style.SplashTheme);
         }
@@ -98,7 +103,7 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
         mGongbanBinding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(mGongbanBinding.getRoot());
         mGongbanAdapter = new MainFragmentAdapter(getSupportFragmentManager());
-        mGongbanEqualFragment = new SoundEqualFragment();
+        mGongbanEqualFragment = createGongbanEqualFragment();
         mGongbanFragments.clear();
         mGongbanFragments.add(mGongbanEqualFragment);
         mGongbanFragments.add(new SoundFragment());
@@ -114,10 +119,21 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
         mGongbanBinding.tvCustom.setText(mGongbanApsType[mGongbanTypePosition]);
     }
 
+    /**
+     * gongban 与 black 共用同一套公版布局，只是主题和 seekbar 资源不同。
+     */
+    private boolean useGongbanUi() {
+        return mSkin == SkinConfig.GONGBAN || mSkin == SkinConfig.BLACK;
+    }
+
+    private SoundEqualFragment createGongbanEqualFragment() {
+        return mSkin == SkinConfig.BLACK ? new BlackEqFragment() : new SoundEqualFragment();
+    }
+
     @SuppressLint("NonConstantResourceId")
     @Override
     public void onClick(View view) {
-        if (mSkin != SkinConfig.GONGBAN) {
+        if (!useGongbanUi()) {
             return;
         }
         switch (view.getId()) {
@@ -163,7 +179,7 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
 
     @Override
     public void onEqualizerTypeClick(int position, String type) {
-        if (mSkin != SkinConfig.GONGBAN || mGongbanBinding == null) {
+        if (!useGongbanUi() || mGongbanBinding == null) {
             return;
         }
         mGongbanBinding.ivCustom.setRotation(180);

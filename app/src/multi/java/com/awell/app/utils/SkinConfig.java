@@ -5,9 +5,10 @@ import android.os.SystemProperties;
 /**
  * 运行期 UI 皮肤配置。
  * <p>
- * persist.sys.current.lamborg.ui:
+ * persist.sys.awell.themeUI:
  * 1 -> car_50
  * 2 -> lamborghini
+ * 3 -> black
  * 其他值 / 读取失败 -> gongban
  */
 public final class SkinConfig {
@@ -17,6 +18,7 @@ public final class SkinConfig {
     public static final int GONGBAN = 0;
     public static final int CAR_50 = 1;
     public static final int LAMBORGHINI = 2;
+    public static final int BLACK = 3;
 
     private SkinConfig() {
     }
@@ -36,7 +38,8 @@ public final class SkinConfig {
     }
 
     public static boolean isGongban() {
-        return uiType() != CAR_50 && uiType() != LAMBORGHINI;
+        int uiType = uiType();
+        return uiType != CAR_50 && uiType != LAMBORGHINI && uiType != BLACK;
     }
 
     public static boolean isCar50() {
@@ -45,6 +48,10 @@ public final class SkinConfig {
 
     public static boolean isLamborghini() {
         return uiType() == LAMBORGHINI;
+    }
+
+    public static boolean isBlack() {
+        return uiType() == BLACK;
     }
 
     private static int readUiType() {
