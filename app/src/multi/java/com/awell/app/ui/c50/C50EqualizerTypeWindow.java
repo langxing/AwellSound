@@ -12,6 +12,7 @@ import android.widget.TextView;
 import com.awell.app.R;
 import com.awell.app.databinding.C50LayoutEqualizerWindowBinding;
 import com.awell.app.utils.LogUtil;
+import com.awell.app.utils.SkinConfig;
 import com.awell.app.utils.ToolClass;
 
 public class C50EqualizerTypeWindow extends PopupWindow implements View.OnClickListener {
@@ -65,11 +66,24 @@ public class C50EqualizerTypeWindow extends PopupWindow implements View.OnClickL
                 itemView.getChildAt(1).setVisibility(View.GONE);
             }
         }
+        if (SkinConfig.uiType() == SkinConfig.PURPLE_BLACK) {
+            initPurpleBlack();
+        }
         int maxHeightPx = (int) ToolClass.dp2px(mContext, 380);
         int widthSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         int heightSpec = View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST);
         contentView.measure(widthSpec, heightSpec);
         setHeight(Math.min(contentView.getMeasuredHeight(), maxHeightPx));
+    }
+
+    private void initPurpleBlack() {
+        mBinding.cardView.setCardBackgroundColor(Color.parseColor("#272632"));
+        for (int i = 0; i < mBinding.layoutType.getChildCount(); i++) {
+            ViewGroup item = (ViewGroup) mBinding.layoutType.getChildAt(i);
+            item.setBackgroundResource(R.drawable.pb_selector_loudness_bg);
+            ((TextView) item.getChildAt(0)).setTextColor(Color.WHITE);
+            item.getChildAt(1).setBackgroundColor(Color.parseColor("#3E3A4B"));
+        }
     }
 
     @Override

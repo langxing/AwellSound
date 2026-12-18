@@ -16,6 +16,7 @@
         app:layout_constraintVertical_chainStyle="packed">
 
         <TextView
+            android:id="@+id/tv_drive_left"
             style="@style/rbtn_mode_type"
             android:clickable="false"
             android:focusable="false"
@@ -29,6 +30,7 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/iv_drive_left"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -47,6 +49,7 @@
         app:layout_constraintTop_toBottomOf="@+id/btn_drive_left">
 
         <TextView
+            android:id="@+id/tv_drive_right"
             style="@style/rbtn_mode_type"
             android:clickable="false"
             android:focusable="false"
@@ -60,6 +63,7 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/iv_drive_right"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -78,6 +82,7 @@
         app:layout_constraintTop_toBottomOf="@+id/btn_drive_right">
 
         <TextView
+            android:id="@+id/tv_drive_center"
             style="@style/rbtn_mode_type"
             android:clickable="false"
             android:focusable="false"
@@ -91,6 +96,7 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/iv_drive_center"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -109,6 +115,7 @@
         app:layout_constraintTop_toBottomOf="@+id/btn_drive_center">
 
         <TextView
+            android:id="@+id/tv_drive_rear"
             style="@style/rbtn_mode_type"
             android:clickable="false"
             android:focusable="false"
@@ -122,6 +129,7 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/iv_drive_rear"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -140,6 +148,7 @@
         app:layout_constraintTop_toBottomOf="@+id/btn_drive_rear">
 
         <TextView
+            android:id="@+id/tv_drive_user1"
             style="@style/rbtn_mode_type"
             android:clickable="false"
             android:focusable="false"
@@ -153,6 +162,7 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/iv_drive_user1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -171,6 +181,7 @@
         app:layout_constraintTop_toBottomOf="@+id/btn_drive_user1">
 
         <TextView
+            android:id="@+id/tv_drive_user2"
             style="@style/rbtn_mode_type"
             android:clickable="false"
             android:focusable="false"
@@ -184,6 +195,7 @@
             android:layout_weight="1" />
 
         <ImageView
+            android:id="@+id/iv_drive_user2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="false"
@@ -206,6 +218,7 @@
         app:layout_constraintStart_toStartOf="@+id/tv_default">
 
         <TextView
+            android:id="@+id/tv_loudness"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
@@ -243,6 +256,7 @@
         app:layout_constraintStart_toStartOf="@+id/tv_default" />
 
     <TextView
+        android:id="@+id/tv_focus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/focus_bg"
@@ -343,6 +357,7 @@
         app:layout_constraintEnd_toEndOf="parent" />
 
     <ImageView
+        android:id="@+id/iv_rest"
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:background="@drawable/ic_reset_image"

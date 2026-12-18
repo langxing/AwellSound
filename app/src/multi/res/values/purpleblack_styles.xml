@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 紫黑风格：深色背景需要浅色状态栏图标，与 car_50 的 Splash_Theme 区分 -->
+    <style name="PurpleBlack_Theme" parent="SplashTheme">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowBackground">@color/purpleblack_main_bg</item>
+        <item name="android:colorBackground">@color/purpleblack_main_bg</item>
+    </style>
+</resources>

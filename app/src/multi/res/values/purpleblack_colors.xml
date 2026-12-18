@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 紫黑风格：窗口底色，避免启动/状态栏区域闪现浅色 -->
+    <color name="purpleblack_main_bg">#0B0910</color>
+</resources>

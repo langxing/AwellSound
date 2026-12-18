@@ -19,6 +19,8 @@ public final class SkinConfig {
     public static final int CAR_50 = 1;
     public static final int LAMBORGHINI = 2;
     public static final int BLACK = 3;
+    // 紫黑风格
+    public static final int PURPLE_BLACK = 4;
 
     private SkinConfig() {
     }

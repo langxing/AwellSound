@@ -3,6 +3,7 @@ package com.awell.app.ui;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -67,10 +68,12 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         int uiType = SkinConfig.uiType();
         mSkin = (uiType == SkinConfig.CAR_50 || uiType == SkinConfig.LAMBORGHINI
-                || uiType == SkinConfig.BLACK)
+                || uiType == SkinConfig.BLACK || uiType == SkinConfig.PURPLE_BLACK)
                 ? uiType : SkinConfig.GONGBAN;
         if (mSkin == SkinConfig.CAR_50) {
             setTheme(R.style.Splash_Theme);
+        } else if (mSkin == SkinConfig.PURPLE_BLACK) {
+            setTheme(R.style.PurpleBlack_Theme);
         } else if (mSkin == SkinConfig.BLACK) {
             setTheme(R.style.BlackSplashTheme);
         } else {
@@ -80,6 +83,8 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
 
         if (mSkin == SkinConfig.CAR_50) {
             initCar50Ui();
+        } else if (mSkin == SkinConfig.PURPLE_BLACK) {
+            initPurpleBlackUi();
         } else if (mSkin == SkinConfig.LAMBORGHINI) {
             initLamborghiniUi();
         } else {
@@ -190,16 +195,40 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
         mGongbanTypePosition = position;
     }
 
-    // ---------------------------------------------------------------------
-    // car_50
-    // ---------------------------------------------------------------------
+    // 和car_50UI完全相同，但页面背景和风格为紫黑色
+    private void initPurpleBlackUi() {
+        mCar50Binding = ActivityMain50Binding.inflate(getLayoutInflater());
+        setContentView(mCar50Binding.getRoot());
+        // car_50 卡片按状态栏高度下移，保证状态栏显示/隐藏时上下留白一致。
+        applyStatusBarPadding(mCar50Binding.getRoot());
+        mCar50Binding.root.setBackgroundResource(R.drawable.ic_purpleblack_main);
+        mCar50Binding.ivBg.setBackgroundResource(R.drawable.shape_purple_content);
+        mCar50Binding.tabEq.setTextColor(Color.WHITE);
+        mCar50Binding.tabBall.setTextColor(Color.WHITE);
+        mCar50Binding.tabEq.setBackgroundResource(R.drawable.purpleblack_selector_tab_bg);
+        mCar50Binding.tabBall.setBackgroundResource(R.drawable.purpleblack_selector_tab_bg);
+        // Activity 重建（如切换分辨率）时，FragmentManager 会按 tag 恢复旧实例，
+        // 这里必须复用恢复出来的实例，否则新实例不在 FragmentManager 里，页面会重叠。
+        FragmentManager fm = getSupportFragmentManager();
+        mCar50Fragments.clear();
+        mCar50Fragments.add(obtainFragment(fm, Car50EqFragment.class.getSimpleName(), new Car50EqFragment()));
+        mCar50Fragments.add(obtainFragment(fm, Car50BallFragment.class.getSimpleName(), new Car50BallFragment()));
+
+        mCar50Binding.rgTab.setOnCheckedChangeListener((radioGroup, id) -> {
+            if (id == R.id.tab_eq) {
+                switchCar50Fragment(0);
+            } else if (id == R.id.tab_ball) {
+                switchCar50Fragment(1);
+            }
+        });
+        switchCar50Fragment(0);
+    }
 
     private void initCar50Ui() {
         mCar50Binding = ActivityMain50Binding.inflate(getLayoutInflater());
         setContentView(mCar50Binding.getRoot());
         // car_50 卡片按状态栏高度下移，保证状态栏显示/隐藏时上下留白一致。
         applyStatusBarPadding(mCar50Binding.getRoot());
-
         // Activity 重建（如切换分辨率）时，FragmentManager 会按 tag 恢复旧实例，
         // 这里必须复用恢复出来的实例，否则新实例不在 FragmentManager 里，页面会重叠。
         FragmentManager fm = getSupportFragmentManager();

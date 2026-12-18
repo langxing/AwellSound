@@ -1,6 +1,7 @@
 package com.awell.app.ui.c50;
 
 import android.annotation.SuppressLint;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
@@ -17,7 +18,9 @@ import androidx.annotation.Nullable;
 import com.awell.app.R;
 import com.awell.app.ui.equal.SoundEqualFragment;
 import com.awell.app.utils.LogUtil;
+import com.awell.app.utils.SkinConfig;
 import com.awell.app.utils.ToolClass;
+import com.h6ah4i.android.widget.verticalseekbar.VerticalSeekBar;
 
 import java.util.Arrays;
 
@@ -70,6 +73,54 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
         // 父类已根据保存的旗标恢复当前模式到 mCurrentType
         mApsType = getResources().getStringArray(R.array.dsp_aps_type);
         tvCustom.setText(mApsType[mCurrentType]);
+
+        if (SkinConfig.uiType() == SkinConfig.PURPLE_BLACK) {
+            initPurpleBlack();
+        }
+    }
+
+    @SuppressLint("UseCompatLoadingForDrawables")
+    private void initPurpleBlack() {
+        // 波纹区域底部的圆角深色面板，与卡片底色区分开
+        waveview.setBackgroundResource(R.drawable.pb_shape_wave_bg);
+        // 显示底部频率标签（父类已预留 paddingBottom 空间）
+        waveview.setShowBottomValue(true);
+        waveview.setParticleColor(Color.parseColor("#F794EF"));
+        waveview.getGridPaint().setColor(Color.parseColor("#3E3A4B"));
+        int gridW = requireContext().getResources().getDisplayMetrics().widthPixels;
+        waveview.setWaveFillGradient(new int[]{Color.parseColor("#A9C5FA"),
+                Color.parseColor("#DEC0FF"), Color.parseColor("#F794EF")}, 0, gridW);
+        waveview.invalidate();
+        layoutCustom.setBackgroundResource(R.drawable.pb_shape_type_bg);
+        tvCustom.setTextColor(Color.WHITE);
+        ivCustom.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+    }
+
+    @Override
+    protected void updateSeekBar(int[] apsGain, boolean changeSeekbar) {
+        super.updateSeekBar(apsGain, changeSeekbar);
+        if (SkinConfig.uiType() == SkinConfig.PURPLE_BLACK) {
+            applyPurpleBlackSeekBar();
+        }
+    }
+
+    @SuppressLint("UseCompatLoadingForDrawables")
+    private void applyPurpleBlackSeekBar() {
+        for (int i = 0; i < layoutSeekbar.getChildCount(); i++) {
+            View item = layoutSeekbar.getChildAt(i);
+            VerticalSeekBar seekBar = item.findViewById(R.id.seekbar);
+            if (seekBar != null) {
+                seekBar.setProgressDrawable(requireContext().getDrawable(R.drawable.pb_seekbar_bg));
+            }
+            TextView tvValue = item.findViewById(R.id.tv_value);
+            if (tvValue != null) {
+                tvValue.setTextColor(Color.WHITE);
+            }
+            TextView tvHz = item.findViewById(R.id.tv_hz);
+            if (tvHz != null) {
+                tvHz.setTextColor(Color.WHITE);
+            }
+        }
     }
 
     @SuppressLint("SetTextI18n")
