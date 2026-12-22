@@ -52,7 +52,9 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
     private SoundEqualFragment mGongbanEqualFragment;
     private final List<Fragment> mGongbanFragments = new ArrayList<>();
     private String[] mGongbanApsType;
-    private int mGongbanTypePosition = 0;
+    // 标准
+    private int mTypeDefault = 1;
+    private int mGongbanTypePosition = mTypeDefault;
 
     // car_50
     private ActivityMain50Binding mCar50Binding;
@@ -62,7 +64,7 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
     // lamborghini
     private ActivityLamborghiniBinding mLamboBinding;
     private String[] mLamboApsType;
-    private int mLamboTypePosition = 0;
+    private int mLamboTypePosition = mTypeDefault;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -120,7 +122,11 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
         mGongbanBinding.btnEqualizer.setSelected(true);
         mGongbanBinding.layoutCustom.setOnClickListener(this);
         mGongbanApsType = getResources().getStringArray(R.array.dsp_aps_type);
-        mGongbanTypePosition = ToolClass.getTypeFlag(this) == -1 ? 0 : ToolClass.getTypeFlag(this);
+        int typeFlag = ToolClass.getTypeFlag(this);
+        mGongbanTypePosition = typeFlag == -1 ? mTypeDefault : typeFlag;
+        if (mGongbanTypePosition < 0 || mGongbanTypePosition >= mGongbanApsType.length) {
+            mGongbanTypePosition = mTypeDefault;
+        }
         mGongbanBinding.tvCustom.setText(mGongbanApsType[mGongbanTypePosition]);
     }
 
@@ -305,7 +311,8 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
         mLamboBinding.tvEq.setOnClickListener(v -> startActivity(EqActivity.class));
         mLamboBinding.ivNext.setOnClickListener(v -> updateLamborghiniType(true));
         mLamboBinding.ivRest.setOnClickListener(v -> {
-            mLamboTypePosition = 0;
+            mLamboTypePosition = mTypeDefault;
+            ToolClass.setTypeFlag(this, mLamboTypePosition);
             mLamboBinding.tvType.setText(mLamboApsType[mLamboTypePosition]);
         });
 
@@ -314,9 +321,10 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
 
     private void initLamborghiniData() {
         mLamboApsType = getResources().getStringArray(R.array.dsp_aps_type);
-        mLamboTypePosition = ToolClass.getTypeFlag(this) == -1 ? 0 : ToolClass.getTypeFlag(this);
+        int typeFlag = ToolClass.getTypeFlag(this);
+        mLamboTypePosition = typeFlag == -1 ? mTypeDefault : typeFlag;
         if (mLamboTypePosition < 0 || mLamboTypePosition >= mLamboApsType.length) {
-            mLamboTypePosition = 0;
+            mLamboTypePosition = mTypeDefault;
         }
         mLamboBinding.tvType.setText(mLamboApsType[mLamboTypePosition]);
     }
@@ -347,7 +355,7 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
             if (mLamboTypePosition < mLamboApsType.length - 1) {
                 mLamboTypePosition++;
             } else {
-                mLamboTypePosition = 0;
+                mLamboTypePosition = mTypeDefault;
             }
         } else {
             if (mLamboTypePosition > 0) {

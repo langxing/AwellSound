@@ -99,7 +99,11 @@ public class LamboEqFragment extends SoundEqualFragment implements View.OnClickL
         tvMin.setText("-" + gainMax/2);
         // 这里视图都已经绑定，再按保存的模式刷新文字/交互；
         mApsType = getResources().getStringArray(R.array.dsp_aps_type);
-        mCurrentTypePosition = ToolClass.getTypeFlag(requireContext()) == -1 ? 0 : ToolClass.getTypeFlag(requireContext());
+        int typeFlag = ToolClass.getTypeFlag(requireContext());
+        mCurrentTypePosition = typeFlag == -1 ? getDefaultTypePosition() : typeFlag;
+        if (mCurrentTypePosition < 0 || mCurrentTypePosition >= mApsType.length) {
+            mCurrentTypePosition = getDefaultTypePosition();
+        }
         tvType.setText(mApsType[mCurrentTypePosition]);
         waveview.setNeedIntercept(mCurrentTypePosition == 0);
     }
@@ -153,9 +157,7 @@ public class LamboEqFragment extends SoundEqualFragment implements View.OnClickL
                 updateType(true);
                 break;
             case R.id.tv_reset:
-                mCurrentTypePosition = 0;
-//                tvType.setText(mApsType[mCurrentTypePosition]);
-//                setType(mCurrentTypePosition);
+                mCurrentTypePosition = getDefaultTypePosition();
                 updateWave(mCurrentTypePosition);
                 break;
             default:
@@ -168,7 +170,7 @@ public class LamboEqFragment extends SoundEqualFragment implements View.OnClickL
             if (mCurrentTypePosition < mApsType.length - 1) {
                 mCurrentTypePosition ++;
             } else {
-                mCurrentTypePosition = 0;
+                mCurrentTypePosition = getDefaultTypePosition();
             }
         } else {
             if (mCurrentTypePosition > 0) {
@@ -178,8 +180,6 @@ public class LamboEqFragment extends SoundEqualFragment implements View.OnClickL
             }
         }
         updateWave(mCurrentTypePosition);
-//        tvType.setText(mApsType[mCurrentTypePosition]);
-//        setType(mCurrentTypePosition);
     }
 
 }

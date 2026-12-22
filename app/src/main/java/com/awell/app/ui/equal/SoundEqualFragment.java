@@ -136,6 +136,13 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
         return R.layout.layout_item_seekbar;
     }
 
+    /**
+     * 默认 EQ 模式：默认使用标准模式（1）。
+     */
+    protected int getDefaultTypePosition() {
+        return 1;
+    }
+
     @SuppressLint("SetTextI18n")
     protected void updateSeekBar(int[] apsGain, boolean changeSeekbar) {
         layoutSeekbar.removeAllViews();
@@ -281,69 +288,21 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
         }
         int lowGain = 0;
         int highGain = 0;
-        switch (mCurrentType) {
-            case 1: // 标准
-                lowGain = 14;
-                highGain = 14;
+        if (mCurrentType == 0) {
+            lowGain = mUserGain[0];
+            highGain = mUserGain[1];
+            if (sendData) {
+                sendGain(lowGain, highGain);
+            }
+        } else {
+            int[] preset = ApsData.getTypeLowHigh(context, mCurrentType);
+            if (preset != null && preset.length >= 2) {
+                lowGain = preset[0];
+                highGain = preset[1];
                 if (sendData) {
                     sendGain(lowGain, highGain);
                 }
-                break;
-            case 2: // 爵士
-                lowGain = 4;
-                highGain = 28;
-                if (sendData) {
-                    sendGain(lowGain, highGain);
-                }
-                break;
-            case 3: // 流行
-                lowGain = 20;
-                highGain = 19;
-                if (sendData) {
-                    sendGain(lowGain, highGain);
-                }
-                break;
-            case 4: // 摇滚
-                lowGain = 28;
-                highGain = 24;
-                if (sendData) {
-                    sendGain(lowGain, highGain);
-                }
-                break;
-            case 5: // 古典
-                lowGain = 26;
-                highGain = 14;
-                if (sendData) {
-                    sendGain(lowGain, highGain);
-                }
-                break;
-            case 8: // 轻柔
-                lowGain = 10;
-                highGain = 8;
-                if (sendData) {
-                    sendGain(lowGain, highGain);
-                }
-                break;
-            case 9: // 迪斯科
-                lowGain = 28;
-                highGain = 25;
-                if (sendData) {
-                    sendGain(lowGain, highGain);
-                }
-                break;
-            default:
-                if (size < 2) return;
-                if (sendData) {
-                    if (mCurrentType == 0) {
-                        sendGain(mUserGain[0], mUserGain[1]);
-                        break;
-                    } else if (mCurrentType == 6 || mCurrentType == 7) {
-                        // 只有2位数字是真正有效的，所以取第一段、第二段结尾数字
-                        sendGain(data[(size/2) - 1], data[size - 1]);
-                        break;
-                    }
-                }
-                break;
+            }
         }
         if (sendData) {
             setModel(mCurrentType);
@@ -403,7 +362,11 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
             LogUtil.e("apsFreq is null ");
             apsFreq = ApsData.getInstance().apsFreq.clone();
         }
-        final int position = ToolClass.getTypeFlag(requireContext()) == -1 ? 0 : ToolClass.getTypeFlag(requireContext());
+        final int typeFlag = ToolClass.getTypeFlag(requireContext());
+        int position = typeFlag == -1 ? getDefaultTypePosition() : typeFlag;
+        if (position < 0 || position >= mDataArray.length) {
+            position = getDefaultTypePosition();
+        }
         apsGain = ApsStation.getApsGain(getContext(), ApsStation.NAME_GAIN);
         LogUtil.i("apsGain = " + Arrays.toString(apsGain));
         if (apsGain == null) {

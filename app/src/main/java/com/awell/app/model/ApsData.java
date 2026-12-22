@@ -109,6 +109,41 @@ public class ApsData {
         }
     }
 
+    /**
+     * 各 EQ 模式对应的低音/高音原始进度值（0 ~ gainMax）
+     */
+    public static int[] getTypeLowHigh(Context context, int type) {
+        switch (type) {
+            case 1: // 标准
+                return new int[]{14, 14};
+            case 2: // 爵士
+                return new int[]{4, 28};
+            case 3: // 流行
+                return new int[]{20, 19};
+            case 4: // 摇滚
+                return new int[]{28, 24};
+            case 5: // 古典
+                return new int[]{26, 14};
+            case 8: // 轻柔
+                return new int[]{10, 8};
+            case 9: // 迪斯科
+                return new int[]{28, 25};
+            case 6: // 低音
+            case 7: { // 高音
+                int[] data = context.getResources().getIntArray(
+                        type == 6 ? R.array.aps_bass : R.array.aps_treble);
+                int size = DefaultData.apsFreqSend.length;
+                if (data == null || data.length < size) {
+                    return null;
+                }
+                // 用户模式只有2位数字是真正有效的，所以取第一段、第二段结尾数字
+                return new int[]{data[(size / 2) - 1], data[size - 1]};
+            }
+            default:
+                return null;
+        }
+    }
+
     public int[][] getTypeValue(Context context) {
         if (typeValue != null)
             return typeValue;

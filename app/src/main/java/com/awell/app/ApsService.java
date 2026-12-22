@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.IBinder;
 
+import com.awell.app.model.ApsData;
 import com.awell.app.utils.ApsStation;
 import com.awell.app.utils.LogUtil;
 import com.awell.app.utils.ToolClass;
@@ -80,7 +81,6 @@ public class ApsService extends Service {
             return;
         }
 
-        int[] apsFreq = AwellAudio.getIntParameter(Constant.IAUDIOCONTROL.CMD.GETBANDS.code, null);
         int[] apsGainRange = AwellAudio.getIntParameter(Constant.IAUDIOCONTROL.CMD.GETBANDLEVELRANGE.code, null);
         int gainMax = 0;
         if (apsGainRange != null && apsGainRange.length > 1) {
@@ -88,13 +88,23 @@ public class ApsService extends Service {
             gainMax = apsGainRange[1] - apsGainRange[0];
         }
 
-        int bass = ToolClass.getBassGain(this);
-        int treble = ToolClass.getTrebleGain(this);
-        LogUtil.i("freq = " + apsFreq);
-        if (apsFreq != null && apsFreq.length > 1) {
-            setPlay(apsFreq[0], bass, gainMax);
-            setPlay(apsFreq[1], treble, gainMax);
+        // 按当前保存的 EQ 模式恢复低音/高音，不能只读用户自定义的 bass/treble，
+        // 否则选择标准/爵士/高音等预设模式后休眠，预设值会被自定义默认值覆盖。
+        int typeFlag = ToolClass.getTypeFlag(this);
+        int[] preset = typeFlag > 0 ? ApsData.getTypeLowHigh(this, typeFlag) : null;
+        int bass;
+        int treble;
+        if (preset != null && preset.length >= 2) {
+            bass = preset[0];
+            treble = preset[1];
+        } else {
+            bass = ToolClass.getBassGain(this);
+            treble = ToolClass.getTrebleGain(this);
         }
+        LogUtil.i("restore typeFlag = " + typeFlag + " bass = " + bass + " treble = " + treble);
+        // 与 SoundEqualFragment.sendGain 保持一致，低音固定为 band 1，高音固定为 band 2
+        setPlay(1, bass, gainMax);
+        setPlay(2, treble, gainMax);
 
         //sound
         int[] sound = ApsStation.getSoundData(this,ApsStation.NAME_SEND);
