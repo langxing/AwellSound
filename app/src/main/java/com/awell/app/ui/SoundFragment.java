@@ -1,6 +1,7 @@
 package com.awell.app.ui;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -60,7 +61,7 @@ public class SoundFragment extends Fragment implements View.OnClickListener, Vie
     private boolean isFirst = false;
     private SoundHandler soundHandler;
     private final int APS_SOUND_LONG = 0x10;
-    private boolean isSoundLong = false;
+    private volatile boolean isSoundLong = false;
 
     private final int[] btnKey = {R.id.dsp_sound_up, R.id.dsp_sound_down, R.id.dsp_sound_left, R.id.dsp_sound_right};
     private final int size = btnKey.length;
@@ -183,6 +184,9 @@ public class SoundFragment extends Fragment implements View.OnClickListener, Vie
 
     private void init() {
         aps_sound_range.postDelayed(() -> {
+            if (!isAdded() || getView() == null) {
+                return;
+            }
             range_w = aps_sound_range.getWidth();
             range_h = aps_sound_range.getHeight();
             ball_w = aps_car_ball.getWidth();
@@ -194,7 +198,14 @@ public class SoundFragment extends Fragment implements View.OnClickListener, Vie
 
             setFixedValue();
 
-            requireActivity().runOnUiThread(() -> {
+            Activity activity = getActivity();
+            if (activity == null) {
+                return;
+            }
+            activity.runOnUiThread(() -> {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
                 LogUtil.i("location = " + location);
                 buttons[location].setSelected(true);
                 if (location >= 4) {
@@ -208,6 +219,20 @@ public class SoundFragment extends Fragment implements View.OnClickListener, Vie
                 }
             });
         }, 70);
+    }
+
+    @Override
+    public void onDestroy() {
+        isSoundLong = false;
+        if (soundHandler != null) {
+            soundHandler.removeCallbacksAndMessages(null);
+            Looper looper = soundHandler.getLooper();
+            if (looper != null) {
+                looper.quitSafely();
+            }
+            soundHandler = null;
+        }
+        super.onDestroy();
     }
 
     /**
@@ -655,7 +680,7 @@ public class SoundFragment extends Fragment implements View.OnClickListener, Vie
             int APS_SOUND_ADJUST = 0x20;
             if (what == APS_SOUND_LONG) {
                 int status = (int) msg.obj;
-                soundHandler.obtainMessage(APS_SOUND_ADJUST, status).sendToTarget();
+                obtainMessage(APS_SOUND_ADJUST, status).sendToTarget();
             } else if (what == APS_SOUND_ADJUST) {
                 int status = (int) msg.obj;
                 LogUtil.i("status = " + status);
@@ -666,13 +691,23 @@ public class SoundFragment extends Fragment implements View.OnClickListener, Vie
                     index = range_h;
                 }
                 LogUtil.d("index = " + index);
-                while (index > 0) {
+                while (index > 0 && isSoundLong) {
+                    if (!isAdded()) {
+                        break;
+                    }
                     try {
-                        requireActivity().runOnUiThread(() -> setBallData(status));
+                        requireActivity().runOnUiThread(() -> {
+                            if (isAdded()) {
+                                setBallData(status);
+                            }
+                        });
                         Thread.sleep(30);
                         if (!isSoundLong) break;
+                    } catch (IllegalStateException e) {
+                        break;
                     } catch (InterruptedException e) {
-                        e.printStackTrace();
+                        Thread.currentThread().interrupt();
+                        break;
                     }
                     index--;
                 }

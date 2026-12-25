@@ -12,3 +12,7 @@ gradle-wrapper.properties
 gradle-wrapper.jar
 gradlew
 gradlew.bat
+
+# Ignore all unit/instrumentation test sources
+**/src/test*/
+**/src/androidTest*/

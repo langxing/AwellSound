@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
@@ -40,11 +41,17 @@ import java.util.List;
  * persist.sys.awell.themeUI = 1 -> car_50
  * = 2 -> lamborghini
  * = 3 -> black（沿用公版布局，使用黑色资源）
+ * = 4 -> purple_black（沿用 car_50 布局，使用紫黑资源）
  * 其他值 -> gongban（保持原有公版 UI）
  */
 public class SoundActivity extends AppCompatActivity implements View.OnClickListener, EqualizerTypeWindow.OnEqualizerTypeClickListener {
 
+    private static final String STATE_SKIN = "state_skin";
+
     private int mSkin;
+    // 每个 Activity 实例最多发起一次重建。recreate() 后是新实例，该值会重新变为 false；
+    // 重建前如果又收到新主题，新实例的 onCreate 会直接读取最新主题，不需要重复重建。
+    private boolean mRecreatePending;
 
     // gongban
     private ActivityMainBinding mGongbanBinding;
@@ -68,10 +75,7 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        int uiType = SkinConfig.uiType();
-        mSkin = (uiType == SkinConfig.CAR_50 || uiType == SkinConfig.LAMBORGHINI
-                || uiType == SkinConfig.BLACK || uiType == SkinConfig.PURPLE_BLACK)
-                ? uiType : SkinConfig.GONGBAN;
+        mSkin = SkinConfig.normalize(SkinConfig.uiType());
         if (mSkin == SkinConfig.CAR_50) {
             setTheme(R.style.Splash_Theme);
         } else if (mSkin == SkinConfig.PURPLE_BLACK) {
@@ -82,6 +86,13 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
             setTheme(R.style.SplashTheme);
         }
         super.onCreate(savedInstanceState);
+
+        // 主题切换会重建页面，旧主题的 Fragment 由 FragmentManager 自动恢复，
+        // 这里必须先移除，避免新旧两套页面叠在一起。
+        if (savedInstanceState != null
+                && savedInstanceState.getInt(STATE_SKIN, mSkin) != mSkin) {
+            removeRestoredFragments();
+        }
 
         if (mSkin == SkinConfig.CAR_50) {
             initCar50Ui();
@@ -97,9 +108,49 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
     @Override
     protected void onResume() {
         super.onResume();
+        // 页面在后台时收到主题广播，等回到前台时再切，避免后台重建 Activity。
+        if (SkinConfig.normalize(SkinConfig.uiType()) != mSkin) {
+            recreateForThemeChange();
+            return;
+        }
         if (mSkin == SkinConfig.LAMBORGHINI && mLamboBinding != null) {
             initLamborghiniData();
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        outState.putInt(STATE_SKIN, mSkin);
+        super.onSaveInstanceState(outState);
+    }
+
+    /**
+     * 当前页面收到主题广播后调用。主题没变时不做任何处理。
+     */
+    public void onThemeChanged() {
+        if (SkinConfig.normalize(SkinConfig.uiType()) != mSkin) {
+            recreateForThemeChange();
+        }
+    }
+
+    private void recreateForThemeChange() {
+        if (mRecreatePending || isFinishing()) {
+            return;
+        }
+        mRecreatePending = true;
+        recreate();
+    }
+
+    private void removeRestoredFragments() {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.getFragments().isEmpty()) {
+            return;
+        }
+        FragmentTransaction transaction = fm.beginTransaction();
+        for (Fragment fragment : new ArrayList<>(fm.getFragments())) {
+            transaction.remove(fragment);
+        }
+        transaction.commitNowAllowingStateLoss();
     }
 
     // ---------------------------------------------------------------------
@@ -110,10 +161,14 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
         mGongbanBinding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(mGongbanBinding.getRoot());
         mGongbanAdapter = new MainFragmentAdapter(getSupportFragmentManager());
-        mGongbanEqualFragment = createGongbanEqualFragment();
+        // 同皮肤重建（如分辨率变化）时 FragmentPagerAdapter 会按 tag 复用旧 Fragment，
+        // 这里必须拿到复用后的实例，否则 mGongbanEqualFragment 指向一个没被使用的对象。
+        FragmentManager fm = getSupportFragmentManager();
+        mGongbanEqualFragment = (SoundEqualFragment) obtainPagerFragment(
+                fm, 0, createGongbanEqualFragment());
         mGongbanFragments.clear();
         mGongbanFragments.add(mGongbanEqualFragment);
-        mGongbanFragments.add(new SoundFragment());
+        mGongbanFragments.add(obtainPagerFragment(fm, 1, new SoundFragment()));
         mGongbanAdapter.setFragments(mGongbanFragments);
         mGongbanBinding.viewPager.setCanScroll(false);
         mGongbanBinding.viewPager.setAdapter(mGongbanAdapter);
@@ -253,6 +308,16 @@ public class SoundActivity extends AppCompatActivity implements View.OnClickList
     }
 
     private Fragment obtainFragment(FragmentManager fm, String tag, Fragment created) {
+        Fragment restored = fm.findFragmentByTag(tag);
+        return restored != null ? restored : created;
+    }
+
+    /**
+     * FragmentPagerAdapter 的 tag 规则是 "android:switcher:viewId:position"，
+     * 同皮肤重建时用它取回复用后的 Fragment。
+     */
+    private Fragment obtainPagerFragment(FragmentManager fm, int position, Fragment created) {
+        String tag = "android:switcher:" + R.id.view_pager + ":" + position;
         Fragment restored = fm.findFragmentByTag(tag);
         return restored != null ? restored : created;
     }
