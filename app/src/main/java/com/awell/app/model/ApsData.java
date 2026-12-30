@@ -3,7 +3,9 @@ package com.awell.app.model;
 import android.content.Context;
 
 import com.awell.app.R;
+import com.awell.app.utils.EqConverter;
 import com.awell.app.utils.LogUtil;
+import com.awell.app.utils.SkinConfig;
 import com.awell.kpslibrary.Constant;
 import com.awell.kpslibrary.module.AwellAudio;
 
@@ -26,7 +28,13 @@ public class ApsData {
      * 标准-爵士-流行-...
      */
     private int[][] typeValue;
-    public int[] apsFreq = {60, 80, 100, 120, 500, 1000, 1500, 2500, 7500, 10000, 12500, 15000};
+    private static final int[] NORMAL_APS_FREQ = {60, 80, 100, 120, 500, 1000, 1500, 2500, 7500, 10000, 12500, 15000};
+    public int[] apsFreq = NORMAL_APS_FREQ;
+    // 新的频率数组，用于c50
+    public int[] c50ApsFreq = {25, 30, 40, 50, 60, 80, 100, 120,
+            160, 200, 250, 310, 400, 500, 630, 800,
+            1000, 1250, 1500, 2000, 2500, 3150, 4000, 5000,
+            6300, 7500, 8500, 10000, 12500, 14000, 15000, 17500};
     public static int gainRange = 10;
     public static int gainMax = 38;
     public static int gainMin = 0;
@@ -40,7 +48,20 @@ public class ApsData {
     public static ApsData getInstance() {
         if (apsData == null)
             apsData = new ApsData();
+        apsData.refreshApsFreq();
         return apsData;
+    }
+
+    /**
+     * 当前皮肤使用的频率数组：car_50 / purple_black 使用 32 段 c50 频率。
+     */
+    public int[] getApsFreq() {
+        refreshApsFreq();
+        return apsFreq;
+    }
+
+    private void refreshApsFreq() {
+        apsFreq = SkinConfig.isC50Skin() ? c50ApsFreq : NORMAL_APS_FREQ;
     }
 
     private ApsData() {}
@@ -130,10 +151,20 @@ public class ApsData {
                 return new int[]{28, 25};
             case 6: // 低音
             case 7: { // 高音
+                // 预设统一以 12 段数组为源，c50 皮肤下按当前频率数组转换到 32 段后再取值
                 int[] data = context.getResources().getIntArray(
                         type == 6 ? R.array.aps_bass : R.array.aps_treble);
-                int size = DefaultData.apsFreqSend.length;
-                if (data == null || data.length < size) {
+                int[] targetFreq = getInstance().getApsFreq();
+                if (data == null) {
+                    return null;
+                }
+                if (data.length != targetFreq.length
+                        && data.length == DefaultData.apsFreqSend.length) {
+                    data = EqConverter.resample(
+                            DefaultData.apsFreqSend, data, targetFreq, true);
+                }
+                int size = targetFreq.length;
+                if (data.length < size) {
                     return null;
                 }
                 // 用户模式只有2位数字是真正有效的，所以取第一段、第二段结尾数字
@@ -145,16 +176,17 @@ public class ApsData {
     }
 
     public int[][] getTypeValue(Context context) {
-        if (typeValue != null)
+        int bandCount = getApsFreq().length;
+        if (typeValue != null && typeValue.length > 0 && typeValue[0].length == bandCount)
             return typeValue;
         String[] typeStrings = context.getResources().getStringArray(R.array.dsp_aps_type);
         int i, j;
         int size = typeStrings.length;
-        typeValue = new int[size][apsFreq.length];
+        typeValue = new int[size][bandCount];
         for (i = 0; i < size; i++) {
-            typeValue[i] = context.getResources().getIntArray(typeId[i]);
-            for (j = 0; j < apsFreq.length; j++) {
-                // 20是默认值
+            typeValue[i] = new int[bandCount];
+            for (j = 0; j < bandCount; j++) {
+                // 20是默认值；原逻辑就是全部覆盖为默认值，这里保证 c50 32 段时不会越界
                 typeValue[i][j] = gainMax - defaultGain;
             }
         }

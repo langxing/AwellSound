@@ -9,8 +9,8 @@
         android:id="@+id/layout_custom"
         android:layout_width="@dimen/c50_custom_width"
         android:layout_height="@dimen/c50_custom_height"
-        android:layout_marginHorizontal="30dp"
-        android:layout_marginTop="25dp"
+        android:layout_marginHorizontal="@dimen/c50_eq_custom_margin_horizontal"
+        android:layout_marginTop="@dimen/c50_eq_custom_margin_top"
         android:background="@drawable/shape_type_bg"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -26,49 +26,106 @@
 
         <ImageView
             android:id="@+id/iv_custom"
-            android:layout_marginEnd="5dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical|right"
+            android:layout_marginEnd="5dp"
             android:rotation="180"
             android:src="@drawable/ic_triangle"
             app:tint="#748AA2"
             tools:ignore="RtlHardcoded" />
     </FrameLayout>
 
-    <com.awell.app.view.InteractiveWaveView
-        android:id="@+id/waveview"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="5dp"
-        android:layout_marginHorizontal="30dp"
-        app:layout_constraintBottom_toTopOf="@+id/layout_seekbar"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layout_custom"
-        app:layout_constraintVertical_weight="300" />
-
     <ImageView
         android:id="@+id/iv_logo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:src="@drawable/icon_logo"
         android:alpha="0.08"
+        android:src="@drawable/icon_logo"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintVertical_bias="0.66"/>
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.66" />
 
-    <LinearLayout
-        android:id="@+id/layout_seekbar"
-        android:layout_width="match_parent"
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/layout_eq_content"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginHorizontal="20dp"
-        android:layout_marginBottom="15dp"
-        android:gravity="center"
-        android:orientation="horizontal"
+        android:layout_marginTop="5dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/waveview"
-        app:layout_constraintVertical_weight="275" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layout_custom">
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_eq"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="@dimen/c50_eq_content_margin_horizontal"
+            android:layout_marginBottom="@dimen/c50_eq_content_margin_bottom"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:scrollbars="none"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <!-- 波形图与下方 16 段 seekbar 使用相同的左右边距，保证频点和滑块列对齐 -->
+                <com.awell.app.view.InteractiveWaveView
+                    android:id="@+id/waveview"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="3" />
+
+                <LinearLayout
+                    android:id="@+id/layout_seekbar"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginHorizontal="@dimen/c50_eq_seekbar_margin_horizontal"
+                    android:layout_weight="2.75"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+
+            </LinearLayout>
+
+        </androidx.core.widget.NestedScrollView>
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/guide_75"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            app:layout_constraintGuide_percent="0.75" />
+
+        <ImageView
+            android:id="@+id/iv_prev"
+            android:layout_width="@dimen/c50_eq_seekbar_margin_horizontal"
+            android:layout_height="@dimen/c50_eq_seekbar_margin_horizontal"
+            android:layout_marginStart="@dimen/c50_eq_content_margin_bottom"
+            android:contentDescription="@null"
+            android:background="@drawable/ic_prev"
+            app:layout_constraintBottom_toBottomOf="@+id/guide_75"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/guide_75" />
+
+        <ImageView
+            android:id="@+id/iv_next"
+            android:layout_width="@dimen/c50_eq_seekbar_margin_horizontal"
+            android:layout_height="@dimen/c50_eq_seekbar_margin_horizontal"
+            android:layout_marginEnd="@dimen/c50_eq_content_margin_bottom"
+            android:contentDescription="@null"
+            android:background="@drawable/ic_next"
+            app:layout_constraintBottom_toBottomOf="@+id/guide_75"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/guide_75" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>

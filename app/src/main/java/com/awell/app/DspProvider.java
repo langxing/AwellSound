@@ -22,7 +22,10 @@ public class DspProvider extends ContentProvider {
 
     private static final String DATABASE_NAME = "awellAutoDsp.db";
 
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
+
+    // 新增的扩展频段列默认使用 0dB 对应的进度值，避免旧数据升级/切换皮肤后出现整段最低增益
+    private static final int DEFAULT_BAND_GAIN = 14;
 
     private static final String TABLE_NAME_APS = "station_aps";
     private static final String TABLE_NAME_SOUND = "station_sound";
@@ -77,20 +80,46 @@ public class DspProvider extends ContentProvider {
             StringBuilder sb = new StringBuilder();
             sb.append(ApsStation.Station._ID + " INTEGER PRIMARY KEY AUTOINCREMENT,");
             sb.append(ApsStation.Station.APS_NAME + " INTEGER UNIQUE");
-            for (int i = 0; i < ApsData.getInstance().apsFreq.length; i++) {
-                sb.append("," + ApsStation.Station.APS_SEEK + i + " INTEGER DEFAULT 0");
+            // 数据库固定按最大段数建列（c50 为 32 段），切换皮肤时无需重建表
+            for (int i = 0; i < getBandColumnCount(); i++) {
+                sb.append("," + ApsStation.Station.APS_SEEK + i + " INTEGER DEFAULT " + DEFAULT_BAND_GAIN);
             }
             return sb;
         }
 
+        private int getBandColumnCount() {
+            ApsData apsData = ApsData.getInstance();
+            return Math.max(apsData.getApsFreq().length, apsData.c50ApsFreq.length);
+        }
+
         @Override
         public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-            // TODO: reimplement this when dB version changes
             LogUtil.i("onUpgrade, upgrading database from version " + oldVersion + " to "
-                    + newVersion + ", which will destroy all old data");
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_NAME_APS);
-            db.execSQL("DROP TABLE IF EXISTS " + TABLE_NAME_SOUND);
-            onCreate(db);
+                    + newVersion);
+            if (oldVersion < 2) {
+                // 旧版本只有 12 段，保留原有数据并把后续段数列补齐
+                int existingCount = 0;
+                try (Cursor cursor = db.rawQuery("PRAGMA table_info(" + TABLE_NAME_APS + ")", null)) {
+                    int nameIndex = cursor.getColumnIndex("name");
+                    while (nameIndex >= 0 && cursor.moveToNext()) {
+                        String name = cursor.getString(nameIndex);
+                        String prefix = ApsStation.Station.APS_SEEK;
+                        if (name != null && name.startsWith(prefix)) {
+                            try {
+                                int index = Integer.parseInt(name.substring(prefix.length()));
+                                if (index >= existingCount) {
+                                    existingCount = index + 1;
+                                }
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                    }
+                }
+                for (int i = existingCount; i < getBandColumnCount(); i++) {
+                    db.execSQL("ALTER TABLE " + TABLE_NAME_APS + " ADD COLUMN "
+                            + ApsStation.Station.APS_SEEK + i + " INTEGER DEFAULT " + DEFAULT_BAND_GAIN);
+                }
+            }
         }
     }
 

@@ -32,4 +32,15 @@
 
     <!-- 通用文字大小（响度/焦点/恢复默认） -->
     <dimen name="c50_text_size">13sp</dimen>
+
+    <!-- 均衡器页：紧凑档（sw < 720dp），每页 16 段，压缩左右边距和文字尺寸避免频点标签重叠 -->
+    <dimen name="c50_eq_custom_margin_horizontal">20dp</dimen>
+    <dimen name="c50_eq_custom_margin_top">16dp</dimen>
+    <dimen name="c50_eq_content_margin_horizontal">12dp</dimen>
+    <dimen name="c50_eq_content_margin_bottom">10dp</dimen>
+    <dimen name="c50_eq_seekbar_margin_horizontal">38dp</dimen>
+    <dimen name="c50_eq_page_arrow_margin">6dp</dimen>
+    <dimen name="c50_eq_value_text_size">13sp</dimen>
+    <dimen name="c50_eq_hz_text_size">12sp</dimen>
+    <dimen name="c50_eq_hz_margin_bottom">6dp</dimen>
 </resources>

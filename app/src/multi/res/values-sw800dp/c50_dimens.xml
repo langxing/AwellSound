@@ -31,4 +31,15 @@
 
     <!-- 通用文字大小（响度/焦点/恢复默认） -->
     <dimen name="c50_text_size">16sp</dimen>
+
+    <!-- 均衡器页：1280x800 设计基准档 -->
+    <dimen name="c50_eq_custom_margin_horizontal">30dp</dimen>
+    <dimen name="c50_eq_custom_margin_top">25dp</dimen>
+    <dimen name="c50_eq_content_margin_horizontal">20dp</dimen>
+    <dimen name="c50_eq_content_margin_bottom">15dp</dimen>
+    <dimen name="c50_eq_seekbar_margin_horizontal">45dp</dimen>
+    <dimen name="c50_eq_page_arrow_margin">10dp</dimen>
+    <dimen name="c50_eq_value_text_size">16sp</dimen>
+    <dimen name="c50_eq_hz_text_size">15sp</dimen>
+    <dimen name="c50_eq_hz_margin_bottom">10dp</dimen>
 </resources>

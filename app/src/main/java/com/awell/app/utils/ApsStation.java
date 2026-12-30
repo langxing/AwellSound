@@ -7,6 +7,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.provider.BaseColumns;
 
+import com.awell.app.model.ApsData;
+
 public class ApsStation {
 
     public static final String AUTHORITY = "com.awell.app";
@@ -16,8 +18,11 @@ public class ApsStation {
 
     //aps
     public static final int NAME_GAIN = 10;
+    // c50 的 32 段自定义数据单独存一行，避免和 12 段皮肤的列下标互相覆盖
+    public static final int NAME_GAIN_C50 = 11;
     //改为需要发送的实际值
     public static final int NAME_GAIN_CUSTOM = 20;
+    public static final int NAME_GAIN_CUSTOM_C50 = 21;
     public static final int NAME_GAIN_REAR = 20;  //改为需要发送的实际值
     public static final int NAME_Q_FRONT = 30;  //改为显示
     public static final int NAME_Q_DEFAULT_FRONT = 31;
@@ -48,6 +53,9 @@ public class ApsStation {
     }
 
     public static void insertApsToDb(Context context, int[] gain, int name) {
+        if (gain == null) {
+            return;
+        }
         int i, size = gain.length;
         ContentValues values = new ContentValues(size + 1);
         values.put(Station.APS_NAME, name);
@@ -55,6 +63,27 @@ public class ApsStation {
             values.put(Station.APS_SEEK + i, gain[i]);
         }
         context.getContentResolver().insert(Station.CONTENT_URI_APS, values);
+    }
+
+    /**
+     * 整行覆盖保存增益数组（不存在时自动插入），用于 12 段/32 段数据转换后的同步。
+     */
+    public static void saveApsGainInDb(Context context, int[] gain, int name) {
+        if (gain == null) {
+            return;
+        }
+        int size = gain.length;
+        ContentValues values = new ContentValues(size + 1);
+        values.put(Station.APS_NAME, name);
+        for (int i = 0; i < size; i++) {
+            values.put(Station.APS_SEEK + i, gain[i]);
+        }
+        int rows = context.getContentResolver().update(
+                Station.CONTENT_URI_APS, values, Station.APS_NAME + "=?",
+                new String[]{String.valueOf(name)});
+        if (rows <= 0) {
+            context.getContentResolver().insert(Station.CONTENT_URI_APS, values);
+        }
     }
 
     public static void insertApsToDb(Context context, float[] apsQ, int name) {
@@ -114,6 +143,17 @@ public class ApsStation {
         return stationNus;
     }
 
+    /**
+     * 每个增益行固定对应一种频段数：c50 使用 32 段行，其他皮肤沿用 12 段行。
+     * 按行名决定读取长度，避免切换主题过程中 SkinConfig 与行数据不一致时读错段数。
+     */
+    private static int getGainRowBandCount(int name) {
+        if (name == NAME_GAIN_C50 || name == NAME_GAIN_CUSTOM_C50) {
+            return ApsData.getInstance().c50ApsFreq.length;
+        }
+        return ApsData.DefaultData.apsFreqSend.length;
+    }
+
     @SuppressLint("Range")
     public static int[] getApsGain(Context context, int name) {
         Cursor cursor = null;
@@ -122,7 +162,10 @@ public class ApsStation {
             cursor = queryApsDb(context, name);
             if (cursor != null && cursor.moveToFirst()) {
                 LogUtil.i("cursor.getColumnCount() = " + cursor.getColumnCount());
-                gain = new int[cursor.getColumnCount() - 2];
+                // 数据库固定按最大 32 列建表，各皮肤只读取自己当前频段数，保持非 c50 仍为 12 段
+                int available = cursor.getColumnCount() - 2;
+                int size = Math.min(available, getGainRowBandCount(name));
+                gain = new int[Math.max(0, size)];
                 int i;
                 for (i = 0; i < gain.length; i++) {
                     gain[i] = cursor.getInt(cursor.getColumnIndex(Station.APS_SEEK + i));
@@ -143,7 +186,10 @@ public class ApsStation {
             cursor = queryApsDb(context, name);
             if (cursor != null && cursor.moveToFirst()) {
                 LogUtil.i("cursor.getColumnCount() = " + cursor.getColumnCount());
-                apsQ = new float[cursor.getColumnCount() - 2];
+                // Q 值仍对应 DSP 的 12 个实际频段
+                int available = cursor.getColumnCount() - 2;
+                int size = Math.min(available, ApsData.DefaultData.apsFreqSend.length);
+                apsQ = new float[Math.max(0, size)];
                 int i;
                 for (i = 0; i < apsQ.length; i++) {
                     apsQ[i] = cursor.getFloat(cursor.getColumnIndex(Station.APS_SEEK + i));

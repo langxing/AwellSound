@@ -22,13 +22,20 @@ import com.awell.app.utils.SkinConfig;
 import com.awell.app.utils.ToolClass;
 import com.h6ah4i.android.widget.verticalseekbar.VerticalSeekBar;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 
 public class Car50EqFragment extends SoundEqualFragment implements View.OnClickListener, C50EqualizerTypeWindow.OnEqualizerTypeClickListener {
+    /** 每页显示的频段数量：32 段共 2 页 */
+    private static final int PAGE_SIZE = 16;
     private String[] mApsType;
     private View layoutCustom;
     private TextView tvCustom;
     private ImageView ivCustom;
+    private ImageView ivPrev;
+    private ImageView ivNext;
+    private int mCurrentPage = 0;
+    private boolean mLastChangeSeekbar = true;
 
     @Nullable
     @Override
@@ -69,9 +76,17 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
         tvCustom = view.findViewById(R.id.tv_custom);
         ivCustom = view.findViewById(R.id.iv_custom);
         layoutCustom.setOnClickListener(this);
+        ivPrev = view.findViewById(R.id.iv_prev);
+        ivNext = view.findViewById(R.id.iv_next);
+        ivPrev.setOnClickListener(this);
+        ivNext.setOnClickListener(this);
 
         // 父类已根据保存的旗标恢复当前模式到 mCurrentType
         mApsType = getResources().getStringArray(R.array.dsp_aps_type);
+        if (mCurrentType < 0 || mCurrentType >= mApsType.length) {
+            // 兼容历史遗留的越界模式值，避免取模式名称时数组越界
+            setType(getDefaultTypePosition(), false);
+        }
         tvCustom.setText(mApsType[mCurrentType]);
 
         if (SkinConfig.uiType() == SkinConfig.PURPLE_BLACK) {
@@ -94,10 +109,90 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
         layoutCustom.setBackgroundResource(R.drawable.pb_shape_type_bg);
         tvCustom.setTextColor(Color.WHITE);
         ivCustom.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        // 紫黑皮肤下分页按钮使用专门的图标
+        ivPrev.setImageResource(R.drawable.ic_c50_prev);
+        ivNext.setImageResource(R.drawable.ic_c50_next);
+    }
+
+    @Override
+    protected int getSeekBarStartIndex(int total) {
+        int pageCount = getPageCount(total);
+        int page = ((mCurrentPage % pageCount) + pageCount) % pageCount;
+        return page * PAGE_SIZE;
+    }
+
+    @Override
+    protected int getSeekBarEndIndex(int total) {
+        int start = getSeekBarStartIndex(total);
+        return Math.min(total, start + PAGE_SIZE);
+    }
+
+    @Override
+    protected int getBandIndexFromWave(int waveIndex) {
+        return getSeekBarStartIndex(getBandCount()) + waveIndex;
+    }
+
+    @Override
+    protected void updateWaveList() {
+        if (waveview == null || list.isEmpty()) {
+            return;
+        }
+        int total = getBandCount();
+        int start = Math.min(getSeekBarStartIndex(total), list.size());
+        int end = Math.min(getSeekBarEndIndex(total), list.size());
+        if (start >= end) {
+            waveview.updateList(new ArrayList<>());
+            return;
+        }
+        waveview.updateList(new ArrayList<>(list.subList(start, end)));
+    }
+
+    private int getPageCount(int total) {
+        return Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
+    }
+
+    private void updateWaveFreq() {
+        if (waveview == null || apsFreq == null) {
+            return;
+        }
+        int total = apsFreq.length;
+        int start = getSeekBarStartIndex(total);
+        int end = getSeekBarEndIndex(total);
+        if (start >= end) {
+            return;
+        }
+        waveview.updateFreq(Arrays.copyOfRange(apsFreq, start, end));
+    }
+
+    private void changePage(int delta) {
+        int pageCount = getPageCount(getBandCount());
+        if (pageCount <= 1) {
+            return;
+        }
+        if (delta > 0 && mCurrentPage < pageCount - 1) {
+            mCurrentPage++;
+        } else if (delta < 0 && mCurrentPage > 0) {
+            mCurrentPage--;
+        } else {
+            return;
+        }
+        updateWaveFreq();
+        updateWaveList();
+        if (!list.isEmpty()) {
+            // 必须用 list 当前值重建 seekbar，直接用初始数组会丢失用户在当前页做过的修改
+            int[] currentGain = new int[list.size()];
+            for (int i = 0; i < currentGain.length; i++) {
+                currentGain[i] = list.get(i);
+            }
+            updateSeekBar(currentGain, mLastChangeSeekbar);
+        }
     }
 
     @Override
     protected void updateSeekBar(int[] apsGain, boolean changeSeekbar) {
+        mLastChangeSeekbar = changeSeekbar;
+        int pageCount = getPageCount(getBandCount());
+        mCurrentPage = ((mCurrentPage % pageCount) + pageCount) % pageCount;
         super.updateSeekBar(apsGain, changeSeekbar);
         if (SkinConfig.uiType() == SkinConfig.PURPLE_BLACK) {
             applyPurpleBlackSeekBar();
@@ -128,13 +223,24 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
     public void setData(int[][] data) {
         super.setData(data);
         LogUtil.i("freq = " + Arrays.toString(apsFreq));
-        waveview.updateFreq(apsFreq);
+    }
+
+    @Override
+    public void setData(int[] data, boolean save, boolean sendData) {
+        super.setData(data, save, sendData);
+        // 切换音效类型/回到第一页时同步刷新波形底部频点，避免保留上一页的频率标签
+        updateWaveFreq();
     }
 
     @Override
     public void onClick(View view) {
-        if (view.getId() == R.id.layout_custom) {
+        int id = view.getId();
+        if (id == R.id.layout_custom) {
             showTypeWindow();
+        } else if (id == R.id.iv_prev) {
+            changePage(-1);
+        } else if (id == R.id.iv_next) {
+            changePage(1);
         }
     }
 
@@ -161,6 +267,8 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
         ivCustom.setRotation(180);
         tvCustom.setText(type);
         if (mCurrentType != position) {
+            // 切换音效类型后回到第一页，避免停留在上一类型的第二页
+            mCurrentPage = 0;
             setType(position);
         }
     }

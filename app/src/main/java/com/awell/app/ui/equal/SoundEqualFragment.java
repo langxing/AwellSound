@@ -21,6 +21,7 @@ import com.awell.app.BuildConfig;
 import com.awell.app.R;
 import com.awell.app.model.ApsData;
 import com.awell.app.utils.ApsStation;
+import com.awell.app.utils.EqConverter;
 import com.awell.app.utils.LogUtil;
 import com.awell.app.utils.ToolClass;
 import com.awell.app.view.InteractiveWaveView;
@@ -34,7 +35,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public class SoundEqualFragment extends Fragment implements Contract.EqualView {
-    private final ArrayList<Integer> list = new ArrayList<>();
+    protected final ArrayList<Integer> list = new ArrayList<>();
     protected View mContentView;
     private ImageView ivLogo;
     protected ViewGroup layoutSeekbar;
@@ -51,6 +52,9 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
     protected boolean isInit = false;
     private Contract.EqualPresenter mPresenter;
     private SharedPreferences sp;
+    // 12 段和 32 段（c50）使用不同的数据库行，切换皮肤时数据互不影响
+    private int mGainDbName = ApsStation.NAME_GAIN;
+    private int mCustomGainDbName = ApsStation.NAME_GAIN_CUSTOM;
 
     @Nullable
     @Override
@@ -81,11 +85,19 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
                 Color.parseColor("#C5CF20")}, 0, gridW);
         waveview.setOnGainChange((index, progress) -> {
             try {
-                View seekbarLayout = layoutSeekbar.getChildAt(index);
-                if (seekbarLayout != null) {
-                    VerticalSeekBar seekBar = seekbarLayout.findViewById(R.id.seekbar);
-                    seekBar.setProgress(progress);
-                    setDataView(index, progress, false);
+                int bandIndex = getBandIndexFromWave(index);
+                int localIndex = bandIndex - getSeekBarStartIndex(getBandCount());
+                if (localIndex >= 0 && localIndex < layoutSeekbar.getChildCount()) {
+                    View seekbarLayout = layoutSeekbar.getChildAt(localIndex);
+                    if (seekbarLayout != null) {
+                        VerticalSeekBar seekBar = seekbarLayout.findViewById(R.id.seekbar);
+                        if (seekBar != null) {
+                            seekBar.setProgress(progress);
+                        }
+                    }
+                }
+                if (bandIndex >= 0 && bandIndex < list.size()) {
+                    setDataView(bandIndex, progress, false);
                 }
             } catch (Exception e) {
                 LogUtil.e("onGainChange："+ e.getMessage());
@@ -143,10 +155,51 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
         return 1;
     }
 
+    /**
+     * 当前皮肤显示的总段数。
+     */
+    protected int getBandCount() {
+        if (apsFreq != null) {
+            return apsFreq.length;
+        }
+        return ApsData.getInstance().getApsFreq().length;
+    }
+
+    /**
+     * 当前页显示的 seekbar 起始下标，默认不分页。
+     */
+    protected int getSeekBarStartIndex(int total) {
+        return 0;
+    }
+
+    /**
+     * 当前页显示的 seekbar 结束下标（不包含），默认不分页。
+     */
+    protected int getSeekBarEndIndex(int total) {
+        return total;
+    }
+
+    /**
+     * 波形图点击下标映射到总段数下标，默认一一对应。
+     */
+    protected int getBandIndexFromWave(int waveIndex) {
+        return waveIndex;
+    }
+
+    /**
+     * 刷新波形图数据，分页皮肤可以只传当前页的数据。
+     */
+    protected void updateWaveList() {
+        waveview.updateList(list);
+    }
+
     @SuppressLint("SetTextI18n")
     protected void updateSeekBar(int[] apsGain, boolean changeSeekbar) {
         layoutSeekbar.removeAllViews();
-        for (int i = 0; i < apsFreq.length; i++) {
+        int total = getBandCount();
+        int start = Math.max(0, getSeekBarStartIndex(total));
+        int end = Math.min(total, getSeekBarEndIndex(total));
+        for (int i = start; i < end; i++) {
             View view = LayoutInflater.from(requireContext()).inflate(getSeekBarItemLayoutRes(), null);
             LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.MATCH_PARENT);
@@ -156,10 +209,11 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
             VerticalSeekBar seekBar = view.findViewById(R.id.seekbar);
             TextView tvValue = view.findViewById(R.id.tv_value);
             TextView tvHz = view.findViewById(R.id.tv_hz);
+            int gain = apsGain != null && i < apsGain.length ? apsGain[i] : 0;
             seekBar.setMax(gainMax);
-            seekBar.setProgress(apsGain[i]);
-            tvValue.setText("" + (apsGain[i] - gainMax/2));
-            if (apsFreq != null) {
+            seekBar.setProgress(gain);
+            tvValue.setText("" + (gain - gainMax/2));
+            if (apsFreq != null && i < apsFreq.length) {
                 int apsHz = apsFreq[i];
                 if (apsHz < 1000) {
                     tvHz.setText(apsFreq[i] + "Hz");
@@ -208,8 +262,12 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
      */
     @SuppressLint("SetTextI18n")
     protected void setDataView(int index, int progress, boolean updateWaveView) {
+        if (index < 0 || index >= list.size()) {
+            return;
+        }
+        int total = getBandCount();
         list.set(index, progress);
-        if (index >= list.size()/2) {
+        if (index >= total/2) {
             // 高音
             mUserGain[1] = progress;
             ToolClass.setTrebleGain(requireContext(), progress);
@@ -220,20 +278,109 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
         }
         LogUtil.d("type = " + mCurrentType + " index = " + index + " progress = " + progress + " userGain = " + Arrays.toString(mUserGain));
         if (updateWaveView) {
-            waveview.updateList(list);
+            updateWaveList();
         }
         saveGain(index, progress);
         int high = 0;
-        if (index >= ApsData.DefaultData.apsFreqSend.length/2) {
+        if (index >= total/2) {
             high = 1;
         }
         saveGain(mCurrentType, high, progress);
-        if (layoutSeekbar.getChildCount() > index) {
-            View itemView = layoutSeekbar.getChildAt(index);
+        int localIndex = index - getSeekBarStartIndex(total);
+        if (localIndex >= 0 && layoutSeekbar.getChildCount() > localIndex) {
+            View itemView = layoutSeekbar.getChildAt(localIndex);
             TextView tvValue = itemView.findViewById(R.id.tv_value);
             tvValue.setText("" + (progress - gainMax/2));
         }
-        ApsStation.updateApsInDb(requireContext(), index, progress, ApsStation.NAME_GAIN_CUSTOM);
+        ApsStation.updateApsInDb(requireContext(), index, progress, mCustomGainDbName);
+        if (mCurrentType == 0 && isDualBandSupported()) {
+            int[] currentGain = new int[list.size()];
+            for (int i = 0; i < currentGain.length; i++) {
+                currentGain[i] = list.get(i);
+            }
+            syncOtherCustomGainRows(currentGain, total);
+        }
+    }
+
+    private boolean isDualBandSupported() {
+        return "multi".equals(BuildConfig.FLAVOR);
+    }
+
+    private int getC50BandCount() {
+        return ApsData.getInstance().c50ApsFreq.length;
+    }
+
+    private int[] getFreqByBandCount(int bandCount) {
+        if (bandCount == getC50BandCount()) {
+            return ApsData.getInstance().c50ApsFreq;
+        }
+        return ApsData.DefaultData.apsFreqSend;
+    }
+
+    private int[] convertGainArray(int[] gain, int targetCount) {
+        if (gain == null) {
+            return null;
+        }
+        if (gain.length == targetCount) {
+            return gain;
+        }
+        int[] srcFreq = getFreqByBandCount(gain.length);
+        int[] dstFreq = getFreqByBandCount(targetCount);
+        return EqConverter.resample(srcFreq, gain, dstFreq, true);
+    }
+
+    private int getGainRowName(int bandCount) {
+        return bandCount == getC50BandCount()
+                ? ApsStation.NAME_GAIN_C50 : ApsStation.NAME_GAIN;
+    }
+
+    private int getCustomGainRowName(int bandCount) {
+        return bandCount == getC50BandCount()
+                ? ApsStation.NAME_GAIN_CUSTOM_C50 : ApsStation.NAME_GAIN_CUSTOM;
+    }
+
+    /**
+     * 把当前段数的自定义数组转换后同步到另一种段数的行，替换掉旧的独立数组，
+     * 保证 12 段和 32 段皮肤下的用户自定义波形保持一致。
+     */
+    private void syncOtherCustomGainRows(int[] currentGain, int currentCount) {
+        if (currentGain == null) {
+            return;
+        }
+        int otherCount = currentCount == getC50BandCount()
+                ? ApsData.DefaultData.apsFreqSend.length : getC50BandCount();
+        int[] otherGain = convertGainArray(currentGain, otherCount);
+        if (otherGain == null) {
+            return;
+        }
+        Context context = requireContext();
+        ApsStation.saveApsGainInDb(context, otherGain, getGainRowName(otherCount));
+        ApsStation.saveApsGainInDb(context, otherGain, getCustomGainRowName(otherCount));
+    }
+
+    /**
+     * 初始化/切换皮肤时，补齐缺失的镜像行；另一种段数的数据已经存在时保持不动，
+     * 避免把 32 段细节经过 12 段往返转换后丢失。
+     */
+    private void initCustomGainRows(int[] currentGain, int currentCount, boolean currentMissing,
+                                    int[] otherGain, int otherCount) {
+        Context context = requireContext();
+        if (currentMissing) {
+            ApsStation.saveApsGainInDb(context, currentGain, getGainRowName(currentCount));
+            ApsStation.saveApsGainInDb(context, currentGain, getCustomGainRowName(currentCount));
+        } else {
+            // 当前自定义行已有数据，保证镜像增益行与之一致
+            ApsStation.saveApsGainInDb(context, currentGain, getGainRowName(currentCount));
+        }
+        if (otherGain == null) {
+            int[] converted = convertGainArray(currentGain, otherCount);
+            if (converted != null) {
+                ApsStation.saveApsGainInDb(context, converted, getGainRowName(otherCount));
+                ApsStation.saveApsGainInDb(context, converted, getCustomGainRowName(otherCount));
+            }
+        } else {
+            ApsStation.saveApsGainInDb(context, otherGain, getGainRowName(otherCount));
+        }
     }
 
     public void setType(int position) {
@@ -253,7 +400,7 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
         }
         mCurrentType = position;
         if (position == 0) {
-            int[] apsGainCustom = ApsStation.getApsGain(requireContext(), ApsStation.NAME_GAIN_CUSTOM);
+            int[] apsGainCustom = ApsStation.getApsGain(requireContext(), mCustomGainDbName);
             if (apsGainCustom == null) {
                 apsGainCustom = mDataArray[position];
             }
@@ -274,16 +421,16 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
     public void setData(int[] data, boolean save, boolean sendData) {
         Context context = requireContext();
         if (save) {
-            ApsStation.deleteApsInDb(context, ApsStation.NAME_GAIN_REAR);
-            ApsStation.insertApsToDb(context, data, ApsStation.NAME_GAIN_REAR);
+            ApsStation.deleteApsInDb(context, mCustomGainDbName);
+            ApsStation.insertApsToDb(context, data, mCustomGainDbName);
         }
         list.clear();
-        int size = ApsData.DefaultData.apsFreqSend.length;
+        int size = getBandCount();
         if (mUserGain == null) {
             mUserGain = new int[]{ToolClass.getBassGain(requireContext()), ToolClass.getTrebleGain(requireContext())};
         }
         for (int i = 0; i < size; i++) {
-            int gain = data[i];
+            int gain = i < data.length ? data[i] : 0;
             list.add(gain);
         }
         int lowGain = 0;
@@ -309,7 +456,7 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
         }
         LogUtil.i("curType = " + mCurrentType + " low = " + lowGain + " high = " + highGain);
         updateSeekBar(data, mCurrentType == 0);
-        waveview.updateList(list);
+        updateWaveList();
     }
 
     protected void sendGain(int lowValue, int highValue) {
@@ -341,10 +488,10 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
      * @param index
      */
     protected void saveGain(int index, int progress) {
-        ApsStation.updateApsInDb(requireContext(), index, progress, ApsStation.NAME_GAIN);
+        ApsStation.updateApsInDb(requireContext(), index, progress, mGainDbName);
         int[] gains = new int[2];
         int gainIndex = 1;
-        if (index >= ApsData.DefaultData.apsFreqSend.length/2) {
+        if (index >= getBandCount()/2) {
             // 高音
             gainIndex = 2;
         }
@@ -357,22 +504,56 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
     @Override
     public void setData(int[][] data) {
         mDataArray = data;
+        int[] targetFreq = ApsData.getInstance().getApsFreq();
+        boolean is32Band = targetFreq.length > ApsData.DefaultData.apsFreqSend.length;
+        mGainDbName = is32Band ? ApsStation.NAME_GAIN_C50 : ApsStation.NAME_GAIN;
+        mCustomGainDbName = is32Band ? ApsStation.NAME_GAIN_CUSTOM_C50 : ApsStation.NAME_GAIN_CUSTOM;
         apsFreq = AwellAudio.getIntParameter(Constant.IAUDIOCONTROL.CMD.GETBANDS.code, null);
-        if (apsFreq == null || apsFreq.length != ApsData.getInstance().apsFreq.length){
+        if (apsFreq == null || apsFreq.length != targetFreq.length){
             LogUtil.e("apsFreq is null ");
-            apsFreq = ApsData.getInstance().apsFreq.clone();
+            apsFreq = targetFreq.clone();
         }
         final int typeFlag = ToolClass.getTypeFlag(requireContext());
         int position = typeFlag == -1 ? getDefaultTypePosition() : typeFlag;
         if (position < 0 || position >= mDataArray.length) {
             position = getDefaultTypePosition();
         }
-        apsGain = ApsStation.getApsGain(getContext(), ApsStation.NAME_GAIN);
+        apsGain = ApsStation.getApsGain(requireContext(), mCustomGainDbName);
         LogUtil.i("apsGain = " + Arrays.toString(apsGain));
-        if (apsGain == null) {
-            apsGain = mDataArray[0];
-            ApsStation.insertApsToDb(requireContext(), apsGain, ApsStation.NAME_GAIN);
-            ApsStation.insertApsToDb(requireContext(), apsGain, ApsStation.NAME_GAIN_CUSTOM);
+        if (isDualBandSupported()) {
+            int targetCount = targetFreq.length;
+            int otherCount = is32Band
+                    ? ApsData.DefaultData.apsFreqSend.length : getC50BandCount();
+            int otherCustomName = is32Band
+                    ? ApsStation.NAME_GAIN_CUSTOM : ApsStation.NAME_GAIN_CUSTOM_C50;
+            int[] otherGain = ApsStation.getApsGain(requireContext(), otherCustomName);
+            boolean currentMissing = apsGain == null;
+            if (currentMissing) {
+                // 当前自定义行缺失但当前段数的增益行还在时，优先保留本皮肤原有数据
+                int[] currentGainRow = ApsStation.getApsGain(requireContext(), mGainDbName);
+                if (currentGainRow != null && currentGainRow.length == targetCount) {
+                    apsGain = currentGainRow;
+                } else if (otherGain != null) {
+                    // 否则从另一种段数的自定义数组转换得到（32 段时默认来自 12 段数组）
+                    apsGain = convertGainArray(otherGain, targetCount);
+                }
+                if (apsGain == null) {
+                    apsGain = convertGainArray(mDataArray[0], targetCount);
+                }
+            }
+            initCustomGainRows(apsGain, targetCount, currentMissing, otherGain, otherCount);
+        } else if (apsGain == null) {
+            int[] currentGainRow = ApsStation.getApsGain(requireContext(), mGainDbName);
+            if (currentGainRow != null && currentGainRow.length == targetFreq.length) {
+                apsGain = currentGainRow;
+                ApsStation.insertApsToDb(requireContext(), apsGain, mCustomGainDbName);
+            } else {
+                apsGain = convertGainArray(mDataArray[0], targetFreq.length);
+                ApsStation.insertApsToDb(requireContext(), apsGain, mGainDbName);
+                ApsStation.insertApsToDb(requireContext(), apsGain, mCustomGainDbName);
+            }
+        } else if (ApsStation.getApsGain(requireContext(), mGainDbName) == null) {
+            ApsStation.insertApsToDb(requireContext(), apsGain, mGainDbName);
         }
         setType(position);
     }

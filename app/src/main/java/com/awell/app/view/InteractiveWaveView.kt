@@ -117,6 +117,7 @@ class InteractiveWaveView @JvmOverloads constructor(
     }
 
     private fun updateWaveHeight(touchX: Float, touchY: Float) {
+        if (mDataList.size < 2) return
         val topLimit = if (showTopValue) topOffset else 0f
         val clampedY = touchY.coerceAtLeast(topLimit)
 
@@ -139,6 +140,7 @@ class InteractiveWaveView @JvmOverloads constructor(
     @SuppressLint("DrawAllocation", "UseKtx")
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (mDataList.size < 2) return
         val gridW = width.toFloat()
         // 网格的实际物理高度
         val gridH = height.toFloat() - paddingBottom - topOffset
@@ -345,7 +347,15 @@ class InteractiveWaveView @JvmOverloads constructor(
         }
         mDataList.clear()
         mDataList.addAll(list)
-        COLUMN_WIDTH_DP = (width/list.size).toFloat()
+        if (slopeHeightsDp.size != mDataList.size) {
+            val old = slopeHeightsDp
+            slopeHeightsDp = FloatArray(mDataList.size) { i ->
+                if (i < old.size) old[i] else maxHeightPx / 2f
+            }
+        }
+        if (mDataList.isNotEmpty()) {
+            COLUMN_WIDTH_DP = (width / mDataList.size).toFloat()
+        }
         if (measuredWidth > 0){
             drawView()
         } else {
@@ -355,10 +365,8 @@ class InteractiveWaveView @JvmOverloads constructor(
     }
 
     fun updateFreq(dataArray: IntArray) {
-        if (freqArray == null) {
-            freqArray = dataArray
-            invalidate()
-        }
+        freqArray = dataArray.copyOf()
+        invalidate()
     }
 
     private fun drawView() {

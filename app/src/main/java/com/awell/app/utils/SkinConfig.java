@@ -2,6 +2,8 @@ package com.awell.app.utils;
 
 import android.os.SystemProperties;
 
+import com.awell.app.BuildConfig;
+
 /**
  * 运行期 UI 皮肤配置。
  * <p>
@@ -125,6 +127,17 @@ public final class SkinConfig {
 
     public static boolean isPurpleBlack() {
         return uiType() == PURPLE_BLACK;
+    }
+
+    /**
+     * 是否使用 c50 的 32 段 EQ 资源（仅 multi 变体下的 car_50 / purple_black 皮肤）。
+     */
+    public static boolean isC50Skin() {
+        if (!"multi".equals(BuildConfig.FLAVOR)) {
+            return false;
+        }
+        int type = uiType();
+        return type == CAR_50 || type == PURPLE_BLACK;
     }
 
     private static int readUiType() {
