@@ -25,7 +25,7 @@ public class DspProvider extends ContentProvider {
     private static final int DATABASE_VERSION = 2;
 
     // 新增的扩展频段列默认使用 0dB 对应的进度值，避免旧数据升级/切换皮肤后出现整段最低增益
-    private static final int DEFAULT_BAND_GAIN = 14;
+    private static final int DEFAULT_BAND_GAIN = ApsData.DEFAULT_BAND_GAIN;
 
     private static final String TABLE_NAME_APS = "station_aps";
     private static final String TABLE_NAME_SOUND = "station_sound";
@@ -99,7 +99,9 @@ public class DspProvider extends ContentProvider {
             if (oldVersion < 2) {
                 // 旧版本只有 12 段，保留原有数据并把后续段数列补齐
                 int existingCount = 0;
+                boolean tableExists = false;
                 try (Cursor cursor = db.rawQuery("PRAGMA table_info(" + TABLE_NAME_APS + ")", null)) {
+                    tableExists = cursor.getCount() > 0;
                     int nameIndex = cursor.getColumnIndex("name");
                     while (nameIndex >= 0 && cursor.moveToNext()) {
                         String name = cursor.getString(nameIndex);
@@ -114,6 +116,12 @@ public class DspProvider extends ContentProvider {
                             }
                         }
                     }
+                }
+                if (!tableExists) {
+                    // 表缺失（例如上次升级中途失败），直接按最新结构重建，避免 ALTER 不存在的表崩溃
+                    LogUtil.e("onUpgrade: " + TABLE_NAME_APS + " not found, recreate tables");
+                    onCreate(db);
+                    return;
                 }
                 for (int i = existingCount; i < getBandColumnCount(); i++) {
                     db.execSQL("ALTER TABLE " + TABLE_NAME_APS + " ADD COLUMN "

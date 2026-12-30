@@ -420,18 +420,26 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
      */
     public void setData(int[] data, boolean save, boolean sendData) {
         Context context = requireContext();
+        int size = getBandCount();
+        // 统一转成当前皮肤段数，避免 12/32 段数据混用导致写入错行或缺失段被补 0
+        int[] normalized = data;
+        if (normalized == null || normalized.length != size) {
+            normalized = convertGainArray(data, size);
+        }
+        if (normalized == null || normalized.length != size) {
+            normalized = new int[size];
+            Arrays.fill(normalized, ApsData.DEFAULT_BAND_GAIN);
+        }
         if (save) {
             ApsStation.deleteApsInDb(context, mCustomGainDbName);
-            ApsStation.insertApsToDb(context, data, mCustomGainDbName);
+            ApsStation.insertApsToDb(context, normalized, mCustomGainDbName);
         }
         list.clear();
-        int size = getBandCount();
         if (mUserGain == null) {
             mUserGain = new int[]{ToolClass.getBassGain(requireContext()), ToolClass.getTrebleGain(requireContext())};
         }
         for (int i = 0; i < size; i++) {
-            int gain = i < data.length ? data[i] : 0;
-            list.add(gain);
+            list.add(normalized[i]);
         }
         int lowGain = 0;
         int highGain = 0;
@@ -455,7 +463,7 @@ public class SoundEqualFragment extends Fragment implements Contract.EqualView {
             setModel(mCurrentType);
         }
         LogUtil.i("curType = " + mCurrentType + " low = " + lowGain + " high = " + highGain);
-        updateSeekBar(data, mCurrentType == 0);
+        updateSeekBar(normalized, mCurrentType == 0);
         updateWaveList();
     }
 

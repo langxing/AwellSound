@@ -107,8 +107,14 @@ public class ApsStation {
     }
 
     private static void updateApsInDb(Context context, ContentValues values, int name) {
-        context.getContentResolver().update(
+        int rows = context.getContentResolver().update(
                 Station.CONTENT_URI_APS, values, Station.APS_NAME + "=?", new String[]{String.valueOf(name)});
+        if (rows <= 0) {
+            // 行不存在时补插一行，未指定的列由数据库默认值（0dB）补齐，避免调整静默丢失
+            ContentValues insertValues = new ContentValues(values);
+            insertValues.put(Station.APS_NAME, name);
+            context.getContentResolver().insert(Station.CONTENT_URI_APS, insertValues);
+        }
     }
 
     public static void updateApsInDb(Context context, int index, int progress, int name) {

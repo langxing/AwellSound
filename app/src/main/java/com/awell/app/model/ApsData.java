@@ -38,6 +38,8 @@ public class ApsData {
     public static int gainRange = 10;
     public static int gainMax = 38;
     public static int gainMin = 0;
+    /** 0dB 对应的增益进度值，数据库默认列值与预设兜底数据统一使用该值 */
+    public static final int DEFAULT_BAND_GAIN = 14;
     private int[] typeId = {R.array.aps_default, R.array.aps_normal, R.array.aps_jazz, R.array.aps_pop,
             R.array.aps_rock, R.array.aps_classical, R.array.aps_bass, R.array.aps_treble};
     /**
@@ -57,7 +59,8 @@ public class ApsData {
      */
     public int[] getApsFreq() {
         refreshApsFreq();
-        return apsFreq;
+        // 返回副本，避免调用方修改内部共享的频率数组
+        return apsFreq.clone();
     }
 
     private void refreshApsFreq() {

@@ -56,6 +56,7 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
         waveview.setShowTopValue(false);
         waveview.setShowBottomValue(false);
         // car_50 浅色背景，白粒子看不清，用强调蓝
+        waveview.setBackgroundResource(R.drawable.c50_shape_wave_bg);
         waveview.setParticleColor(Color.parseColor("#1769FF"));
         // car_50 不画波浪顶部描边，其他 flavor 保持默认的 true
         waveview.setShowTopOutline(false);
@@ -99,7 +100,7 @@ public class Car50EqFragment extends SoundEqualFragment implements View.OnClickL
         // 波纹区域底部的圆角深色面板，与卡片底色区分开
         waveview.setBackgroundResource(R.drawable.pb_shape_wave_bg);
         // 显示底部频率标签（父类已预留 paddingBottom 空间）
-        waveview.setShowBottomValue(true);
+        waveview.setShowBottomValue(false);
         waveview.setParticleColor(Color.parseColor("#F794EF"));
         waveview.getGridPaint().setColor(Color.parseColor("#3E3A4B"));
         int gridW = requireContext().getResources().getDisplayMetrics().widthPixels;

@@ -4,7 +4,6 @@ import com.awell.app.R;
 import com.awell.app.model.ApsData;
 import com.awell.app.utils.EqConverter;
 import com.awell.app.utils.LogUtil;
-import com.awell.app.utils.SkinConfig;
 
 import java.util.Arrays;
 
@@ -28,14 +27,14 @@ public class EqualPresenterImpl extends Contract.EqualPresenter {
     @Override
     public void initData() {
         int[] targetFreq = ApsData.getInstance().getApsFreq();
-        boolean convertTo32 = SkinConfig.isC50Skin()
-                && targetFreq.length == ApsData.getInstance().c50ApsFreq.length;
+        // 只依据本次拿到的 targetFreq 判断是否需要转换，避免与 SkinConfig 的二次读取产生竞态
+        boolean convertTo32 = targetFreq.length != ApsData.DefaultData.apsFreqSend.length;
         int[][] dataArray = new int[DEFAULT_ARRAY_IDS.length][];
         for (int i = 0; i < DEFAULT_ARRAY_IDS.length; i++) {
             int[] array = mContext.getResources().getIntArray(DEFAULT_ARRAY_IDS[i]);
             if (array == null) {
                 array = new int[ApsData.DefaultData.apsFreqSend.length];
-                Arrays.fill(array, 14);
+                Arrays.fill(array, ApsData.DEFAULT_BAND_GAIN);
             }
             if (convertTo32 && array.length == ApsData.DefaultData.apsFreqSend.length) {
                 array = EqConverter.resample(
